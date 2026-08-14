@@ -55,7 +55,6 @@ try
 
     var app = builder.Build();
 
-    // --- ROOT CAUSE DIAGNOSTIC TRAP ---
     app.Use(async (context, next) =>
     {
         if (context.Request.Path.Value?.Contains("/swagger/v1/swagger.json") == true)
@@ -66,7 +65,6 @@ try
             }
             catch (Exception ex)
             {
-                // This will print the exact root cause stack trace to your terminal console!
                 Console.WriteLine("\n\n========== SWAGGER GENERATION CRASH ==========");
                 Console.WriteLine(ex.ToString());
                 Console.WriteLine("==============================================\n\n");
@@ -78,7 +76,6 @@ try
             await next();
         }
     });
-    // ----------------------------------
 
     app.UseSwagger();
     app.UseSwaggerUI();

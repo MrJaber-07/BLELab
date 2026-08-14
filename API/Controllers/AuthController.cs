@@ -6,15 +6,18 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
+using System;
 
 namespace Api.Controllers;
+
+public record LoginRequest(string Email, string Password);
+public record TokenResponse(string AccessToken, string RefreshToken);
+public record RefreshRequest(string RefreshToken);
 
 [ApiController]
 [Route("api/[controller]")]
 [ServiceFilter(typeof(LogActionFilter))]
 [ServiceFilter(typeof(ValidationFilter))]
-
-
 public class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
@@ -27,10 +30,6 @@ public class AuthController : ControllerBase
         _tokenService = tokenService;
         _db = db;
     }
-
-    public record LoginRequest(string Email, string Password);
-    public record TokenResponse(string AccessToken, string RefreshToken);
-    public record RefreshRequest(string RefreshToken);
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest req)
@@ -58,5 +57,4 @@ public class AuthController : ControllerBase
         var (newAccess, newRefresh) = await _tokenService.GenerateTokensAsync(user);
         return Ok(new TokenResponse(newAccess, newRefresh));
     }
-
 }

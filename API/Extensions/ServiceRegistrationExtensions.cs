@@ -23,7 +23,6 @@ namespace API.Extensions
 
             services.AddSwaggerGen(options =>
             {
-                // Prevents schema collision conflicts between Domain entities and Application DTOs
                 options.CustomSchemaIds(type => type.FullName);
 
                 var xmlFile = "API.xml";

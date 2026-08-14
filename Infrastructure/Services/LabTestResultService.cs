@@ -95,7 +95,6 @@ namespace Infrastructure.Services
             using (var stream = file.OpenReadStream())
             using (var reader = new StreamReader(stream))
             {
-                // Read and skip the header line
                 string? headerLine = await reader.ReadLineAsync();
                 if (headerLine == null) return 0;
 
@@ -104,12 +103,10 @@ namespace Infrastructure.Services
                     string? line = await reader.ReadLineAsync();
                     if (string.IsNullOrWhiteSpace(line)) continue;
 
-                    // Regex parser to correctly handle commas inside quoted CSV fields
                     string[] columns = Regex.Split(line, ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
 
                     if (columns.Length >= 3)
                     {
-                        // Extract and sanitize fields
                         string sampleName = columns[1].Trim('\"', ' ');
 
                         decimal phLevel = 7.0m;

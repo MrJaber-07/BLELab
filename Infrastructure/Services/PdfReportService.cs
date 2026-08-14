@@ -20,7 +20,7 @@ namespace Infrastructure.Services
                 container.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(2.0f, Unit.Centimetre); // Ensure 2.0f (float)
+                    page.Margin(2.0f, Unit.Centimetre);
                     page.PageColor(Colors.White);
                     page.DefaultTextStyle(x => x.FontSize(11).FontFamily("Helvetica").FontColor(Colors.Grey.Darken3));
 
@@ -45,7 +45,6 @@ namespace Infrastructure.Services
 
                         col.Item().Table(table =>
                         {
-                            // FIX: Use ConstantColumn and RelativeColumn
                             table.ColumnsDefinition(columns =>
                             {
                                 columns.ConstantColumn(150f);

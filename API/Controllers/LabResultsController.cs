@@ -15,13 +15,13 @@ namespace API.Controllers
     {
         private readonly ILabTestResultService _labTestResultService;
         private readonly IWeatherService _weatherService;
-        private readonly IPdfReportService _pdfReportService; // Properly injected
+        private readonly IPdfReportService _pdfReportService;  
         private readonly ILogger<LabResultsController> _logger;
 
         public LabResultsController(
             ILabTestResultService labTestResultService,
             IWeatherService weatherService,
-            IPdfReportService pdfReportService, // Added to constructor
+            IPdfReportService pdfReportService, 
             ILogger<LabResultsController> logger)
         {
             _labTestResultService = labTestResultService;
@@ -134,14 +134,12 @@ namespace API.Controllers
         {
             try
             {
-                // 1. Retrieve sample data via service layer
                 var sampleDto = await _labTestResultService.GetByIdAsync(id);
                 if (sampleDto == null)
                 {
                     return NotFound(new { message = $"Sample with ID {id} not found." });
                 }
 
-                // 2. Map DTO back to entity format
                 var entity = new LabTestResult
                 {
                     Id = sampleDto.Id,
@@ -151,11 +149,9 @@ namespace API.Controllers
                     ValidationStatus = sampleDto.ValidationStatus
                 };
 
-                // 3. Fetch live weather context (This declares the 'weather' variable)
                 var weather = await _weatherService.GetWeatherForLocationAsync(entity.LabLocation);
 
-                // 4. Generate the PDF (Now 'weather' is accessible here)
-                // Note: (decimal) cast is included to solve the double-to-decimal error
+
                 var pdfBytes = _pdfReportService.GenerateLabReport(
                     entity,
                     weather?.Condition ?? "Clear",
