@@ -1,0 +1,278 @@
+<div class="dashboard-container">
+  <!-- Professional Top Header -->
+  <header class="top-header">
+    <div class="header-left">
+      <div class="brand-icon-box">🔬</div>
+      <div class="header-title-group">
+        <h1>Lab Analytics Dashboard</h1>
+        <span class="header-subtitle">Enterprise Soil & Crop Diagnostics</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <!-- Analysis Page Navigation Button -->
+      <button class="nav-action-btn" (click)="goToAnalysis()" title="View Executive Analytics & Insights">
+        <span class="btn-symbol">📊</span>
+        <span class="btn-text">Executive Analysis</span>
+      </button>
+
+      <!-- Professional Admin Profile Card -->
+      <div class="admin-profile-card">
+        <div class="admin-avatar">
+          <svg class="admin-user-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <div class="admin-info">
+          <span class="admin-role">Administrator</span>
+          <span class="admin-name">System Control</span>
+        </div>
+      </div>
+
+      <!-- Secure Logout Button -->
+      <button class="logout-action-btn" (click)="logout()" title="Sign Out of Session">
+        <span class="btn-symbol">⏻</span>
+        <span class="btn-text">Logout</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="content-wrapper">
+    <!-- Weather Widget -->
+    <div class="weather-card" *ngIf="weather">
+      <div class="weather-info">
+        <div class="weather-title">
+          Current Weather: {{ weather.location || 'Pune, India' }}
+        </div>
+        <div class="weather-details">
+          {{ weather.condition || 'Mostly Sunny' }}, 
+          {{ weather.temperature || '29' }}°C
+        </div>
+      </div>
+      <div class="weather-icon">☁️</div>
+    </div>
+
+    <h2>Patient Test Results</h2>
+
+    <!-- Table Card -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Soil and Crop Sample Queue</h3>
+        <div class="header-action-group" style="display: flex; gap: 0.75rem;">
+          <!-- Hidden File Input for Bulk CSV Insert -->
+          <input type="file" #csvFileInput style="display: none" accept=".csv" (change)="onFileSelected($event)">
+          
+          <button class="btn-secondary" (click)="csvFileInput.click()" title="Bulk insert multiple samples via CSV file">📂 Bulk Insert</button>
+          <button class="btn-secondary" (click)="exportToCSV()" title="Export current filtered list to CSV">📥 Export CSV</button>
+          <button class="btn-primary" (click)="openModal()">+ Add Sample</button>
+        </div>
+      </div>
+
+      <!-- Controls Row: Search & Filter -->
+      <div class="controls-row">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search by ID, Name, Location, Region..."
+          [(ngModel)]="searchTerm"
+        />
+        <select class="filter-select" [(ngModel)]="selectedStatusFilter">
+          <option value="All">All Statuses</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>Sample ID</th>
+            <th>Sample Name</th>
+            <th>LabLocation</th>
+            <th>ValidationStatus</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of paginatedResults">
+            <td>{{ item.id }}</td>
+            <td>{{ item.sampleName }}</td>
+            <td>
+              <span class="location-pill" (click)="loadWeather(item.labLocation)" title="Click to load weather for this lab">
+                📍 {{ item.labLocation }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="!item.isEditing" [ngClass]="'status-badge ' + (item.validationStatus ? item.validationStatus.toLowerCase() : '')">
+                {{ item.validationStatus }}
+              </span>
+              <select *ngIf="item.isEditing" class="inline-status-select" [(ngModel)]="item.validationStatus" (change)="saveStatus(item)">
+                <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+              </select>
+            </td>
+            <td class="action-cells">
+              <button class="icon-btn" (click)="openDetailModal(item)" title="View Details">🔍</button>
+              <button class="icon-btn" (click)="toggleEdit(item)" title="Edit Status">✏️</button>
+              <button class="icon-btn delete-btn" (click)="confirmDelete(item.id)" title="Delete Sample">🗑️</button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredResults.length === 0">
+            <td colspan="5" class="no-data">No matching samples found.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination Footer -->
+      <div class="pagination-container" *ngIf="filteredResults.length > 0">
+        <div class="rows-per-page">
+          Rows per page:
+          <select [(ngModel)]="pageSize" (change)="currentPage = 1">
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+            <option [ngValue]="500">500</option>
+          </select>
+        </div>
+        <div class="pagination-controls">
+          <span>Pagination: {{ pageStart }}-{{ pageEnd }} of {{ filteredResults.length }}</span>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="prevPage()">‹</button>
+          <button class="page-btn" [disabled]="pageEnd >= filteredResults.length" (click)="nextPage()">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Sample Modal Popup -->
+<div class="modal-backdrop" *ngIf="isModalOpen">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add New Sample</h3>
+      <button class="close-btn" (click)="closeModal()">✕</button>
+    </div>
+    <form (ngSubmit)="addSample()">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Sample Name</label>
+          <input type="text" [(ngModel)]="newSample.sampleName" name="sampleName" required placeholder="e.g. Wheat Stem" />
+        </div>
+        <div class="form-group">
+          <label>pH Level</label>
+          <input type="number" step="0.1" [(ngModel)]="newSample.phLevel" name="phLevel" required />
+        </div>
+        <div class="form-group">
+          <label>Lab Location</label>
+          <input type="text" [(ngModel)]="newSample.labLocation" name="labLocation" required placeholder="e.g. Pune" />
+        </div>
+        <div class="form-group">
+          <label>Validation Status</label>
+          <select [(ngModel)]="newSample.validationStatus" name="validationStatus">
+            <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="isSubmitting">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Saving...' : 'Save Sample' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Stylish Detail View Modal Popup -->
+<div class="modal-backdrop" *ngIf="isDetailModalOpen && selectedDetailItem">
+  <div class="modal stylish-detail-modal">
+    <div class="modal-header stylish-header">
+      <div class="header-title-group">
+        <span class="modal-emoji-icon">🔬</span>
+        <div>
+          <h3>Sample ID #{{ selectedDetailItem.id }}</h3>
+          <p class="modal-subtitle">Detailed Laboratory Report & Metadata</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="closeDetailModal()">✕</button>
+    </div>
+    <div class="modal-body stylish-body">
+      <div class="detail-grid-cards">
+        <div class="detail-card-box full-width">
+          <span class="detail-field-label">Sample Name</span>
+          <span class="detail-field-value main-name">{{ selectedDetailItem.sampleName }}</span>
+        </div>
+        <div class="detail-card-box">
+          <span class="detail-field-label">pH Level</span>
+          <span class="detail-field-value highlight-ph">{{ selectedDetailItem.phLevel }}</span>
+        </div>
+        <div class="detail-card-box">
+          <span class="detail-field-label">Validation Status</span>
+          <span class="detail-field-value">
+            <span [ngClass]="'status-badge ' + (selectedDetailItem.validationStatus ? selectedDetailItem.validationStatus.toLowerCase() : '')">
+              {{ selectedDetailItem.validationStatus }}
+            </span>
+          </span>
+        </div>
+        <div class="detail-card-box">
+          <span class="detail-field-label">Lab Location</span>
+          <span class="detail-field-value">📍 {{ selectedDetailItem.labLocation }}</span>
+        </div>
+        <div class="detail-card-box">
+          <span class="detail-field-label">Zone / Region</span>
+          <span class="detail-field-value">
+            <span class="region-tag">{{ getRegion(selectedDetailItem.labLocation) }}</span>
+          </span>
+        </div>
+        <!-- Live Temperature & Weather Telemetry Card Box -->
+        <div class="detail-card-box full-width">
+          <span class="detail-field-label">Live Lab Environment ({{ selectedDetailItem.labLocation }})</span>
+          <span class="detail-field-value">
+            <span *ngIf="isModalWeatherLoading">🔄 Fetching live climate data...</span>
+            <span *ngIf="!isModalWeatherLoading && modalWeather">
+              🌡️ <strong>{{ modalWeather.temperature }}°C</strong> — {{ modalWeather.condition }}
+            </span>
+            <span *ngIf="!isModalWeatherLoading && !modalWeather">
+              ⚠️ Weather telemetry unavailable
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer stylish-footer">
+      <div class="modal-footer stylish-footer" style="display: flex; justify-content: space-between;">
+  
+  <!-- Add this button here -->
+  <button type="button" 
+          class="btn-secondary" 
+          (click)="downloadPdf(selectedDetailItem.id)" 
+          [disabled]="isDownloading">
+    {{ isDownloading ? 'Generating PDF...' : '📥 Download Certificate' }}
+  </button>
+      <button type="button" class="btn-primary stylish-done-btn" (click)="closeDetailModal()">Close Details</button>
+    </div>
+  </div>
+</div>
+
+<!-- Professional Delete Confirmation Modal -->
+<div class="modal-backdrop" *ngIf="isDeleteModalOpen">
+  <div class="modal stylish-detail-modal">
+    <div class="modal-header stylish-header delete-warning-header">
+      <div class="header-title-group">
+        <span class="modal-emoji-icon">⚠️</span>
+        <div>
+          <h3>Confirm Deletion</h3>
+          <p class="modal-subtitle">This action cannot be undone</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="closeDeleteModal()">✕</button>
+    </div>
+    <div class="modal-body stylish-body">
+      <p class="delete-warning-text">
+        Are you sure you want to permanently delete sample record <strong>#{{ sampleToDeleteId }}</strong> from the database?
+      </p>
+    </div>
+    <div class="modal-footer stylish-footer">
+      <button type="button" class="btn-secondary" (click)="closeDeleteModal()">Cancel</button>
+      <button type="button" class="btn-danger" (click)="executeDelete()">Yes, Delete</button>
+    </div>
+  </div>
+</div>
